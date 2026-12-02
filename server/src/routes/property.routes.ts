@@ -8,7 +8,19 @@ const router = Router();
 
 router.get("/", requireAuth, requireRole(["OWNER", "MANAGER"]), async (_req, res) => {
     try {
-        const properties = await prisma.property.findMany();
+        const user = await prisma.user.findUnique({
+            where: { id: res.locals.userId as string },
+            select: { propertyId: true },
+        });
+
+        if (!user) {
+            res.status(403).json({ message: "User profile not found" });
+            return;
+        }
+
+        const properties = await prisma.property.findMany({
+            where: { id: user.propertyId },
+        });
 
         res.json(properties);
     } catch (error) {
@@ -24,8 +36,13 @@ router.get("/:id", requireAuth, requireRole(["OWNER", "MANAGER"]), async (req, r
     try {
         const { id } = req.params;
 
-        const property = await prisma.property.findUnique({
-            where: { id: id as string },
+        const property = await prisma.property.findFirst({
+            where: {
+                id: id as string,
+                users: {
+                    some: { id: res.locals.userId as string },
+                },
+            },
         });
 
         if (!property) {
