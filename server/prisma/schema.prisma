@@ -19,6 +19,7 @@ model Property {
   createdAt DateTime @default(now())
 
   users     User[]
+  rooms     Room[]
 }
 
 
@@ -38,4 +39,14 @@ enum Role {
   STAFF
 }
 
+model Room {
+  id            String   @id @default(cuid())
+  name          String
+  capacity      Int
+  availableBeds Json
 
+  propertyId    String
+  property      Property @relation(fields: [propertyId], references: [id])
+
+  @@index([propertyId])
+}

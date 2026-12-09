@@ -1,78 +1,114 @@
-import { useState } from "react";
-import {
-  BedDouble,
-  Plus,
-} from "lucide-react";
 
-import { rooms } from "../data/rooms";
+import { useEffect, useState } from "react";
+import { BedDouble, Plus } from "lucide-react";
 
 import RoomCard from "../features/rooms/components/RoomCard";
 import AddRoomModal from "../features/rooms/components/AddRoomModal";
 import EditRoomModal from "../features/rooms/components/EditRoomModal";
 
+import { roomsApi } from "../features/rooms/api/rooms.api";
 import type { Bed, Room } from "../types/room";
 
 const RoomsPage = () => {
-  const [isAddRoomOpen, setIsAddRoomOpen] =
-    useState(false);
+  const [roomList, setRoomList] = useState<Room[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  const [roomList, setRoomList] =
-    useState(rooms);
+  const [isAddRoomOpen, setIsAddRoomOpen] = useState(false);
+  const [editingRoom, setEditingRoom] = useState<Room | null>(null);
 
-  const [editingRoom, setEditingRoom] =
-    useState<Room | null>(null);
+  useEffect(() => {
+    let active = true;
 
-  const handleAddRoom = (
+    async function loadRooms() {
+      try {
+        const rooms = await roomsApi.getAll();
+
+        if (active) {
+          setRoomList(rooms);
+        }
+      } catch {
+        if (active) {
+          setError("Failed to load rooms.");
+        }
+      } finally {
+        if (active) {
+          setIsLoading(false);
+        }
+      }
+    }
+
+    void loadRooms();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const handleAddRoom = async (
     name: string,
     capacity: number,
     availableBeds: Bed[],
   ) => {
-    const newRoom: Room = {
-      id: `room-${Date.now()}`,
-      propertyId: "property-1",
-      name,
-      capacity,
-      availableBeds,
-    };
+    try {
+      setError("");
 
-    setRoomList((currentRooms) => [
-      ...currentRooms,
-      newRoom,
-    ]);
+      const newRoom = await roomsApi.create({
+        name,
+        capacity,
+        availableBeds,
+      });
+
+      setRoomList((current) => [...current, newRoom]);
+      setIsAddRoomOpen(false);
+    } catch {
+      setError("Failed to add room.");
+      throw new Error("Failed to add room.");
+    }
   };
 
-  const handleDeleteRoom = (
-    roomId: string,
-  ) => {
-    setRoomList((currentRooms) =>
-      currentRooms.filter(
-        (room) => room.id !== roomId,
-      ),
-    );
+  const handleDeleteRoom = async (roomId: string) => {
+    try {
+      setError("");
+
+      await roomsApi.delete(roomId);
+
+      setRoomList((current) =>
+        current.filter((room) => room.id !== roomId),
+      );
+    } catch {
+      setError("Failed to delete room.");
+    }
   };
 
-  const handleEditRoom = (
-    room: Room,
-  ) => {
+  const handleEditRoom = (room: Room) => {
     setEditingRoom(room);
   };
 
-  const handleSaveRoom = (
+  const handleSaveRoom = async (
     roomId: string,
     name: string,
     capacity: number,
   ) => {
-    setRoomList((currentRooms) =>
-      currentRooms.map((room) =>
-        room.id === roomId
-          ? {
-              ...room,
-              name,
-              capacity,
-            }
-          : room,
-      ),
-    );
+    try {
+      setError("");
+
+      const updatedRoom = await roomsApi.update(roomId, {
+        name,
+        capacity,
+      });
+
+      setRoomList((current) =>
+        current.map((room) =>
+          room.id === roomId ? updatedRoom : room,
+        ),
+      );
+
+      setEditingRoom(null);
+    } catch {
+      setError("Failed to update room.");
+      throw new Error("Failed to update room.");
+    }
   };
 
   return (
@@ -94,36 +130,22 @@ const RoomsPage = () => {
 
         <button
           type="button"
-          onClick={() =>
-            setIsAddRoomOpen(true)
-          }
+          onClick={() => setIsAddRoomOpen(true)}
           className="inline-flex w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#3f6f60] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#345f52] sm:w-auto"
         >
-          <Plus
-            size={17}
-            strokeWidth={2}
-            aria-hidden="true"
-          />
-
+          <Plus size={17} strokeWidth={2} aria-hidden="true" />
           Add Room
         </button>
       </div>
 
       <div className="mb-5 flex items-center gap-3 rounded-2xl border border-[#e7e5df] bg-white px-4 py-3 shadow-sm">
         <div className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#edf3ef] text-[#3f6f60]">
-          <BedDouble
-            size={18}
-            strokeWidth={1.9}
-            aria-hidden="true"
-          />
+          <BedDouble size={18} strokeWidth={1.9} aria-hidden="true" />
         </div>
 
         <div>
           <p className="text-sm font-semibold text-gray-900">
-            {roomList.length}{" "}
-            {roomList.length === 1
-              ? "room"
-              : "rooms"}
+            {roomList.length} {roomList.length === 1 ? "room" : "rooms"}
           </p>
 
           <p className="text-xs text-gray-500">
@@ -132,22 +154,34 @@ const RoomsPage = () => {
         </div>
       </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {roomList.map((room) => (
-          <RoomCard
-            key={room.id}
-            room={room}
-            onDelete={handleDeleteRoom}
-            onEdit={handleEditRoom}
-          />
-        ))}
-      </div>
+      {error && (
+        <p role="alert" className="mb-4 text-sm text-red-600">
+          {error}
+        </p>
+      )}
+
+      {isLoading ? (
+        <p className="text-sm text-gray-500">Loading rooms...</p>
+      ) : roomList.length === 0 ? (
+        <p className="text-sm text-gray-500">
+          No rooms found. Add your first room.
+        </p>
+      ) : (
+        <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {roomList.map((room) => (
+            <RoomCard
+              key={room.id}
+              room={room}
+              onDelete={handleDeleteRoom}
+              onEdit={handleEditRoom}
+            />
+          ))}
+        </div>
+      )}
 
       {isAddRoomOpen && (
         <AddRoomModal
-          onClose={() =>
-            setIsAddRoomOpen(false)
-          }
+          onClose={() => setIsAddRoomOpen(false)}
           onAddRoom={handleAddRoom}
         />
       )}
@@ -155,9 +189,7 @@ const RoomsPage = () => {
       {editingRoom && (
         <EditRoomModal
           room={editingRoom}
-          onClose={() =>
-            setEditingRoom(null)
-          }
+          onClose={() => setEditingRoom(null)}
           onSave={handleSaveRoom}
         />
       )}

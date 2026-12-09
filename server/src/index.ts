@@ -4,7 +4,7 @@ import cors from "cors";
 import dotenv from "dotenv";
 import propertyRouter from "./routes/property.routes.js";
 import userRouter from "./routes/user.routes.js";
-
+import roomRouter from "./routes/room.routes.js";
 dotenv.config();
 
 const app = express();
@@ -26,7 +26,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/properties", propertyRouter);
 
 app.use("/api/users", userRouter);
-// Test route
+app.use("/api/rooms", roomRouter);
 app.post("/api/test", (req, res) => {
   const data = req.body;
 

@@ -1,15 +1,9 @@
 import { useState } from "react";
-import {
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { Plus, Trash2 } from "lucide-react";
 
 import Modal from "../../../components/ui/Modal";
 
-import type {
-  Bed,
-  BedType,
-} from "../../../types/room";
+import type { Bed, BedType } from "../../../types/room";
 
 type AddRoomModalProps = {
   onClose: () => void;
@@ -18,126 +12,100 @@ type AddRoomModalProps = {
     name: string,
     capacity: number,
     availableBeds: Bed[],
-  ) => void;
+  ) => Promise<void>;
 };
 
-const AddRoomModal = ({
-  onClose,
-  onAddRoom,
-}: AddRoomModalProps) => {
-  const [roomName, setRoomName] =
-    useState("");
+const AddRoomModal = ({ onClose, onAddRoom }: AddRoomModalProps) => {
+  const [roomName, setRoomName] = useState("");
 
-  const [capacity, setCapacity] =
-    useState("");
+  const [capacity, setCapacity] = useState("");
 
-  const [
-    availableBeds,
-    setAvailableBeds,
-  ] = useState<Bed[]>([]);
+  const [availableBeds, setAvailableBeds] = useState<Bed[]>([]);
 
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
+  const [isSaving, setIsSaving] = useState(false);
 
   const handleAddBed = () => {
-    setAvailableBeds(
-      (currentBeds) => [
-        ...currentBeds,
-        {
-          type: "single",
-          quantity: 1,
-        },
-      ],
+    setAvailableBeds((currentBeds) => [
+      ...currentBeds,
+      {
+        type: "single",
+        quantity: 1,
+      },
+    ]);
+  };
+
+  const handleBedTypeChange = (bedIndex: number, type: BedType) => {
+    setAvailableBeds((currentBeds) =>
+      currentBeds.map((bed, index) =>
+        index === bedIndex
+          ? {
+              ...bed,
+              type,
+            }
+          : bed,
+      ),
     );
   };
 
-  const handleBedTypeChange = (
-    bedIndex: number,
-    type: BedType,
-  ) => {
-    setAvailableBeds(
-      (currentBeds) =>
-        currentBeds.map(
-          (bed, index) =>
-            index === bedIndex
-              ? {
-                  ...bed,
-                  type,
-                }
-              : bed,
-        ),
+  const handleBedQuantityChange = (bedIndex: number, quantity: number) => {
+    setAvailableBeds((currentBeds) =>
+      currentBeds.map((bed, index) =>
+        index === bedIndex
+          ? {
+              ...bed,
+              quantity,
+            }
+          : bed,
+      ),
     );
   };
 
-  const handleBedQuantityChange = (
-    bedIndex: number,
-    quantity: number,
-  ) => {
-    setAvailableBeds(
-      (currentBeds) =>
-        currentBeds.map(
-          (bed, index) =>
-            index === bedIndex
-              ? {
-                  ...bed,
-                  quantity,
-                }
-              : bed,
-        ),
+  const handleDeleteBed = (bedIndex: number) => {
+    setAvailableBeds((currentBeds) =>
+      currentBeds.filter((_, index) => index !== bedIndex),
     );
   };
 
-  const handleDeleteBed = (
-    bedIndex: number,
-  ) => {
-    setAvailableBeds(
-      (currentBeds) =>
-        currentBeds.filter(
-          (_, index) =>
-            index !== bedIndex,
-        ),
-    );
-  };
-
-  const handleSubmit = (
-    event: React.SubmitEvent<HTMLFormElement>,
-  ) => {
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
 
     if (!roomName.trim()) {
-      setError(
-        "Room name is required.",
-      );
+      setError("Room name is required.");
       return;
     }
 
-    if (Number(capacity) < 1) {
-      setError(
-        "Capacity must be at least 1.",
-      );
+    if (!Number.isInteger(Number(capacity)) || Number(capacity) < 1) {
+      setError("Capacity must be a positive whole number.");
+      return;
+    }
+
+    if (
+      availableBeds.some(
+        (bed) => !Number.isInteger(bed.quantity) || bed.quantity < 1,
+      )
+    ) {
+      setError("Bed quantity must be a positive whole number.");
       return;
     }
 
     setError("");
+    setIsSaving(true);
 
-    onAddRoom(
-      roomName.trim(),
-      Number(capacity),
-      availableBeds,
-    );
+    try {
+      await onAddRoom(roomName.trim(), Number(capacity), availableBeds);
 
-    onClose();
+      onClose();
+    } catch {
+      setError("Could not save room. Please try again.");
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   return (
-    <Modal
-      title="Add Room"
-      onClose={onClose}
-    >
-      <form
-        onSubmit={handleSubmit}
-        className="min-w-0"
-      >
+    <Modal title="Add Room" onClose={onClose}>
+      <form onSubmit={handleSubmit} className="min-w-0">
         <div className="space-y-5 p-4 sm:p-5">
           <div>
             <label
@@ -151,11 +119,7 @@ const AddRoomModal = ({
               id="room-name"
               type="text"
               value={roomName}
-              onChange={(event) =>
-                setRoomName(
-                  event.target.value,
-                )
-              }
+              onChange={(event) => setRoomName(event.target.value)}
               placeholder="e.g. Room Green"
               className="w-full min-w-0 rounded-xl border border-[#ddd9d0] bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-[#5b7e72] focus:ring-2 focus:ring-[#5b7e72]/10"
             />
@@ -174,11 +138,7 @@ const AddRoomModal = ({
               type="number"
               min="1"
               value={capacity}
-              onChange={(event) =>
-                setCapacity(
-                  event.target.value,
-                )
-              }
+              onChange={(event) => setCapacity(event.target.value)}
               placeholder="e.g. 2"
               className="w-full min-w-0 rounded-xl border border-[#ddd9d0] bg-white px-3 py-2.5 text-sm text-gray-900 outline-none transition focus:border-[#5b7e72] focus:ring-2 focus:ring-[#5b7e72]/10"
             />
@@ -186,9 +146,7 @@ const AddRoomModal = ({
 
           {error && (
             <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2.5">
-              <p className="text-sm font-medium text-red-700">
-                {error}
-              </p>
+              <p className="text-sm font-medium text-red-700">{error}</p>
             </div>
           )}
 
@@ -209,124 +167,83 @@ const AddRoomModal = ({
                 onClick={handleAddBed}
                 className="inline-flex cursor-pointer items-center gap-2 rounded-xl bg-[#edf3ef] px-3 py-2 text-sm font-semibold text-[#3f6f60] transition hover:bg-[#e1ebe5]"
               >
-                <Plus
-                  size={15}
-                  strokeWidth={2}
-                  aria-hidden="true"
-                />
-
+                <Plus size={15} strokeWidth={2} aria-hidden="true" />
                 Add bed
               </button>
             </div>
 
             <div className="mt-4 space-y-3">
-              {availableBeds.map(
-                (bed, bedIndex) => (
-                  <div
-                    key={bedIndex}
-                    className="min-w-0 rounded-2xl border border-[#e7e5df] bg-[#f8f7f3] p-3"
-                  >
-                    <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-xs font-medium text-gray-600">
-                          Bed type
-                        </label>
+              {availableBeds.map((bed, bedIndex) => (
+                <div
+                  key={bedIndex}
+                  className="min-w-0 rounded-2xl border border-[#e7e5df] bg-[#f8f7f3] p-3"
+                >
+                  <div className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="min-w-0">
+                      <label className="mb-1 block text-xs font-medium text-gray-600">
+                        Bed type
+                      </label>
 
-                        <select
-                          value={bed.type}
-                          onChange={(
-                            event,
-                          ) =>
-                            handleBedTypeChange(
-                              bedIndex,
-                              event.target
-                                .value as BedType,
-                            )
-                          }
-                          className="w-full min-w-0 cursor-pointer rounded-xl border border-[#ddd9d0] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#5b7e72] focus:ring-2 focus:ring-[#5b7e72]/10"
-                        >
-                          <option value="single">
-                            Single
-                          </option>
-
-                          <option value="double">
-                            Double
-                          </option>
-
-                          <option value="queen">
-                            Queen
-                          </option>
-
-                          <option value="king">
-                            King
-                          </option>
-
-                          <option value="sofa">
-                            Sofa
-                          </option>
-
-                          <option value="bunk">
-                            Bunk
-                          </option>
-
-                          <option value="baby">
-                            Baby
-                          </option>
-                        </select>
-                      </div>
-
-                      <div className="min-w-0">
-                        <label className="mb-1 block text-xs font-medium text-gray-600">
-                          Quantity
-                        </label>
-
-                        <input
-                          type="number"
-                          min="1"
-                          value={
-                            bed.quantity
-                          }
-                          onChange={(
-                            event,
-                          ) =>
-                            handleBedQuantityChange(
-                              bedIndex,
-                              Number(
-                                event.target
-                                  .value,
-                              ),
-                            )
-                          }
-                          className="w-full min-w-0 rounded-xl border border-[#ddd9d0] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#5b7e72] focus:ring-2 focus:ring-[#5b7e72]/10"
-                        />
-                      </div>
-                    </div>
-
-                    <div className="mt-3 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleDeleteBed(
+                      <select
+                        value={bed.type}
+                        onChange={(event) =>
+                          handleBedTypeChange(
                             bedIndex,
+                            event.target.value as BedType,
                           )
                         }
-                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                        className="w-full min-w-0 cursor-pointer rounded-xl border border-[#ddd9d0] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#5b7e72] focus:ring-2 focus:ring-[#5b7e72]/10"
                       >
-                        <Trash2
-                          size={14}
-                          strokeWidth={1.9}
-                          aria-hidden="true"
-                        />
+                        <option value="single">Single</option>
 
-                        Remove
-                      </button>
+                        <option value="double">Double</option>
+
+                        <option value="queen">Queen</option>
+
+                        <option value="king">King</option>
+
+                        <option value="sofa">Sofa</option>
+
+                        <option value="bunk">Bunk</option>
+
+                        <option value="baby">Baby</option>
+                      </select>
+                    </div>
+
+                    <div className="min-w-0">
+                      <label className="mb-1 block text-xs font-medium text-gray-600">
+                        Quantity
+                      </label>
+
+                      <input
+                        type="number"
+                        min="1"
+                        value={bed.quantity}
+                        onChange={(event) =>
+                          handleBedQuantityChange(
+                            bedIndex,
+                            Number(event.target.value),
+                          )
+                        }
+                        className="w-full min-w-0 rounded-xl border border-[#ddd9d0] bg-white px-3 py-2.5 text-sm outline-none transition focus:border-[#5b7e72] focus:ring-2 focus:ring-[#5b7e72]/10"
+                      />
                     </div>
                   </div>
-                ),
-              )}
 
-              {availableBeds.length ===
-                0 && (
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteBed(bedIndex)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-medium text-red-600 transition hover:bg-red-50"
+                    >
+                      <Trash2 size={14} strokeWidth={1.9} aria-hidden="true" />
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              ))}
+
+              {availableBeds.length === 0 && (
                 <div className="rounded-2xl border border-dashed border-[#d9d7d0] bg-white/60 p-4 text-sm text-gray-500">
                   No beds added yet.
                 </div>
@@ -346,9 +263,10 @@ const AddRoomModal = ({
 
           <button
             type="submit"
-            className="w-full cursor-pointer rounded-xl bg-[#3f6f60] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#345f52] sm:w-auto"
+            disabled={isSaving}
+            className="w-full cursor-pointer rounded-xl bg-[#3f6f60] px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#345f52] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
-            Add Room
+            {isSaving ? "Saving..." : "Add Room"}
           </button>
         </div>
       </form>
