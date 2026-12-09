@@ -1,5 +1,6 @@
 import { NavLink } from "react-router-dom";
 import { Building2, X } from "lucide-react";
+import LogoutButton from "../features/auth/components/LogoutButton";
 
 import { navItems } from "../config/navigation";
 
@@ -99,6 +100,10 @@ const MobileSidebar = ({ onClose }: MobileSidebarProps) => {
               B&B operations workspace
             </p>
           </div>
+        </div>
+
+        <div className="mt-3">
+          <LogoutButton />
         </div>
       </aside>
     </div>

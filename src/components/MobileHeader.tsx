@@ -8,7 +8,7 @@ const MobileHeader = ({
   onMenuOpen,
 }: MobileHeaderProps) => {
   return (
-    <header className="sticky top-0 z-40 flex shrink-0 items-center justify-between border-b border-(--color-border) bg-(--color-surface-soft)]/95 px-4 py-3 backdrop-blur sm:px-6 xl:hidden">
+    <header className="sticky top-0 z-40 flex shrink-0 items-center justify-between border-b border-(--color-border) bg-(--color-surface-soft)/95 px-4 py-3 backdrop-blur sm:px-6 xl:hidden">
       <div className="flex items-center gap-3">
         <div className="flex size-9 items-center justify-center rounded-xl bg-(--color-primary) text-white shadow-sm">
           <Building2

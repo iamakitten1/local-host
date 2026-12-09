@@ -1,6 +1,8 @@
 
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import AuthLayout from "../features/auth/components/AuthLayout";
 import { authApi } from "../features/auth/api/auth.api";
 
 export default function LoginPage() {
@@ -8,8 +10,12 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
+
+  const inputStyle =
+    "w-full rounded-xl border border-white/60 bg-white/65 py-2.5 pl-10 pr-10 text-sm text-[#263b24] outline-none transition placeholder:text-[#817b70] focus:border-[#63836c] focus:ring-2 focus:ring-[#63836c]/20";
 
   const handleSubmit = async (
     event: React.SubmitEvent<HTMLFormElement>,
@@ -20,7 +26,7 @@ export default function LoginPage() {
 
     try {
       await authApi.signIn(email.trim(), password);
-      navigate("/rooms", { replace: true });
+      navigate("/onboarding", { replace: true });
     } catch {
       setError("Invalid email or password.");
     } finally {
@@ -29,52 +35,81 @@ export default function LoginPage() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f8f7f3] px-4">
-      <form
-        onSubmit={handleSubmit}
-        className="w-full max-w-sm space-y-5 rounded-2xl border border-[#e7e5df] bg-white p-8 shadow-sm"
-      >
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">
-            LocalHost
-          </h1>
-          <p className="mt-2 text-sm text-gray-500">
-            Sign in to manage your property.
-          </p>
-        </div>
-
-        <div>
-          <label htmlFor="email" className="block text-sm font-medium">
-            Email
+    <AuthLayout
+      title="Welcome back"
+      description="Sign in to manage your property, bookings and operations."
+    >
+      <form onSubmit={handleSubmit} className="space-y-3">
+        <div className="relative">
+          <label htmlFor="login-email" className="sr-only">
+            Email address
           </label>
+
+          <Mail
+            size={17}
+            aria-hidden="true"
+            className="absolute left-3 top-3 text-[#635f54]"
+          />
+
           <input
-            id="email"
+            id="login-email"
             type="email"
             required
             autoComplete="email"
+            placeholder="Email address"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-gray-300 p-3"
+            className={inputStyle}
           />
         </div>
 
-        <div>
-          <label htmlFor="password" className="block text-sm font-medium">
+        <div className="relative">
+          <label htmlFor="login-password" className="sr-only">
             Password
           </label>
+
+          <LockKeyhole
+            size={17}
+            aria-hidden="true"
+            className="absolute left-3 top-3 text-[#635f54]"
+          />
+
           <input
-            id="password"
-            type="password"
+            id="login-password"
+            type={showPassword ? "text" : "password"}
             required
             autoComplete="current-password"
+            placeholder="Password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
-            className="mt-2 w-full rounded-xl border border-gray-300 p-3"
+            className={inputStyle}
           />
+
+          <button
+            type="button"
+            onClick={() => setShowPassword((value) => !value)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-3 top-2.5 cursor-pointer text-[#635f54]"
+          >
+            {showPassword ? (
+              <EyeOff size={18} />
+            ) : (
+              <Eye size={18} />
+            )}
+          </button>
+        </div>
+
+        <div className="text-right">
+          <Link
+            to="/forgot-password"
+            className="text-xs font-medium text-[#426441] hover:underline"
+          >
+            Forgot password?
+          </Link>
         </div>
 
         {error && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-xs text-red-700">
             {error}
           </p>
         )}
@@ -82,11 +117,27 @@ export default function LoginPage() {
         <button
           type="submit"
           disabled={isLoading}
-          className="w-full cursor-pointer rounded-xl bg-[#3f6f60] p-3 font-semibold text-white disabled:opacity-50"
+          className="w-full cursor-pointer rounded-xl bg-[#405d24] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#344c1d] disabled:opacity-50"
         >
           {isLoading ? "Signing in..." : "Sign In"}
         </button>
       </form>
-    </main>
+
+      <div className="my-3 flex items-center gap-3">
+        <div className="h-px flex-1 bg-[#918a79]/40" />
+        <span className="text-xs text-[#655d50]">or</span>
+        <div className="h-px flex-1 bg-[#918a79]/40" />
+      </div>
+
+      <p className="mt-3 text-center text-xs text-[#655d50]">
+        New to LocalHost?{" "}
+        <Link
+          to="/register"
+          className="font-semibold text-[#405d24] underline underline-offset-4"
+        >
+          Sign up
+        </Link>
+      </p>
+    </AuthLayout>
   );
 }
