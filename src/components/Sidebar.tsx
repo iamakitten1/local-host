@@ -1,7 +1,7 @@
 import { NavLink } from "react-router-dom";
 import { Building2 } from "lucide-react";
-
 import { navItems } from "../config/navigation";
+import LogoutButton from "../features/auth/components/LogoutButton";
 
 const Sidebar = () => {
   return (
@@ -45,11 +45,7 @@ const Sidebar = () => {
                     }`
                   }
                 >
-                  <Icon
-                    size={18}
-                    strokeWidth={1.9}
-                    aria-hidden="true"
-                  />
+                  <Icon size={18} strokeWidth={1.9} aria-hidden="true" />
 
                   <span>{item.label}</span>
                 </NavLink>
@@ -61,13 +57,14 @@ const Sidebar = () => {
 
       <div className="border-t border-(--color-border) p-4">
         <div className="rounded-xl bg-(--color-surface) px-4 py-3 shadow-sm ring-1 ring-(--color-border)">
-          <p className="text-xs font-medium text-(--color-text)">
-            LocalHost
-          </p>
+          <p className="text-xs font-medium text-(--color-text)">LocalHost</p>
 
           <p className="mt-0.5 text-xs text-(--color-text-muted)">
             B&B operations workspace
           </p>
+          <div className="mt-3">
+            <LogoutButton />
+          </div>
         </div>
       </div>
     </aside>
